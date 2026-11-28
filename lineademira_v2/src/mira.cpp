@@ -15,7 +15,7 @@ struct Loader {
  virtual bool Hook(void*,void*,void**);
 };
 struct Info {char id[48],name[48],version[24],author[48];unsigned short parts[4];};
-static Info info={"mod.whiffyrabbit156.lineademira","Linea de Mira Android","2.3.3","whiffyrabbit156",{2,3,3,0}};
+static Info info={"mod.whiffyrabbit156.lineademira","Linea de Mira Android","2.3.4","whiffyrabbit156",{2,3,4,0}};
 EXPORT Info* __GetModInfo(){return &info;}
 EXPORT const char* __INeedASpecificGame(){return "com.rockstargames.gtasa";}
 template<class T> static T& field(void* p,U n){return *reinterpret_cast<T*>(static_cast<Byte*>(p)+n);}
@@ -247,13 +247,19 @@ static bool fireFromCamera(void*weapon,void*shooter,Vec*start,Vec*barrel,void*ta
   void*f=rw?field<void*>(rw,4):nullptr;
   if(f && !field<void*>(f,4)){
    Matrix&camera=field<Matrix>(f,0x10);
-   Vec forward=camera.z;
-   if(normalize(forward)){
-    Vec oldTarget=*targetPos;
-    *targetPos=sum(*start,mul(forward,500.f));
-    bool fired=fireOriginal(weapon,shooter,start,barrel,target,targetPos,driveByPos);
-    *targetPos=oldTarget;
-    return fired;
+   Matrix aimCamera;
+   // Use the exact ADS sight correction that was applied to the visible camera.
+   // Reading camera.z alone drops this correction because the render hook restores
+   // the native matrix after drawing.
+   if(aimAxes(camera,aimCamera)){
+    Vec forward=aimCamera.z;
+    if(normalize(forward)){
+     Vec oldTarget=*targetPos;
+     *targetPos=sum(*start,mul(forward,500.f));
+     bool fired=fireOriginal(weapon,shooter,start,barrel,target,targetPos,driveByPos);
+     *targetPos=oldTarget;
+     return fired;
+    }
    }
   }
  }
